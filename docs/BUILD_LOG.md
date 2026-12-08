@@ -10,7 +10,23 @@ Running log of problems and fixes. This becomes the "lessons" section of the fin
 - Docker Desktop 4.102.0 installed via winget; engine 29.10.1
 - 16 GB RAM, Intel i5-1335U, Intel Iris Xe (no discrete GPU) → local 7B models are CPU-only and slow
 
-## Phase 1 — Sandbox and tools ✅
+## Phase 2+ notes
+
+**Gemini quirks (openai-compatible endpoint)**
+- Model names: `gemini-2.5-flash` returns 404 on this endpoint; `gemini-3.5-flash` and
+  `gemini-flash-lite-latest` work. Free-tier quotas are **per model**, so a 429 on one model
+  does not mean another is exhausted.
+- Gemini 3 models attach a `thought_signature` to function calls and require it echoed back.
+  `langchain-openai` 1.8.x drops it. Fix (`factory/llm.py`): keep the signature in
+  `AIMessage.additional_kwargs["tool_call_extra_content"]` and re-attach `extra_content` on send.
+  Putting it inside `tool_calls` fails, because langchain-core validates those strictly.
+- The endpoint rejects a trailing assistant message (prefill) when tools are bound. Send the
+  issue as a `HumanMessage`.
+- Free-tier rate limits are real: a coder run hit 429 mid-cycle. `invoke_with_retry` (tenacity,
+  exponential backoff 5-90s, cap 6) handles it; a run that still fails should be resumed from
+  its checkpoint.
+
+## Phase 1 - Sandbox and tools ✅
 
 **Delivered**
 - `factory/sandbox.py`: start / exec / stop, network disabled, `--memory 512m`, 1 CPU,
