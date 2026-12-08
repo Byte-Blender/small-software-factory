@@ -71,7 +71,7 @@ def run_once(settings: Settings, issue_number: int, tracer: Tracer, limits: Limi
     graph = build_factory_graph(deps)
     started = time.time()
     try:
-        result = graph.invoke(initial_state(issue_number), config={"recursion_limit": 100})
+        graph.invoke(initial_state(issue_number), config={"recursion_limit": 100})
     finally:
         deps.runtime.stop()
     summary_path = ROOT / "runs" / "last_summary.json"

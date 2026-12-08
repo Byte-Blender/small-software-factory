@@ -8,7 +8,6 @@ secrets.
 
 from __future__ import annotations
 
-import shlex
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -60,7 +59,7 @@ class Sandbox:
         self._container = None
 
     # -- lifecycle ----------------------------------------------------------
-    def start(self) -> "Sandbox":
+    def start(self) -> Sandbox:
         try:
             self._client = docker.from_env()
             self._client.ping()
@@ -127,7 +126,7 @@ class Sandbox:
             finally:
                 self._container = None
 
-    def __enter__(self) -> "Sandbox":
+    def __enter__(self) -> Sandbox:
         return self.start()
 
     def __exit__(self, *exc) -> None:

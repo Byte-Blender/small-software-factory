@@ -11,7 +11,7 @@ from __future__ import annotations
 import time
 from typing import Annotated, Any, TypedDict
 
-from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import StructuredTool
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
@@ -21,7 +21,6 @@ from ..guardrails import Limits
 from ..llm import invoke_with_retry
 from ..tools import Workspace
 from ..tracing import Timer, Tracer
-
 
 CODER_SYSTEM_PROMPT = """\
 You are the coder agent in an automated software factory. You are given a GitHub

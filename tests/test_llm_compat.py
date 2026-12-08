@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import langchain_openai.chat_models.base as base
 from langchain_core.messages import AIMessage
+from langchain_openai.chat_models import base
 
 from factory.llm import install_gemini_compat
 

@@ -13,7 +13,6 @@ from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
-
 _PLACEHOLDER_PREFIXES = ("your-", "github_pat_your", "changeme", "<")
 
 
@@ -45,7 +44,7 @@ class Settings:
     factory_branch_prefix: str = "factory/"
 
     @classmethod
-    def load(cls, env_file: str | None = ".env") -> "Settings":
+    def load(cls, env_file: str | None = ".env") -> Settings:
         if env_file:
             load_dotenv(env_file, override=False)
 

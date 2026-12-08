@@ -7,15 +7,13 @@ first answer is not valid JSON it gets exactly one retry.
 
 from __future__ import annotations
 
-import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
 from ..llm import invoke_with_retry
 from ..tracing import Timer, Tracer
-
 
 REVIEWER_SYSTEM_PROMPT = """\
 You are the reviewer agent in an automated software factory. You are read-only:
@@ -58,8 +56,7 @@ def _extract_json(text: str) -> str:
     text = text.strip()
     if text.startswith("```"):
         text = text.split("\n", 1)[1] if "\n" in text else text
-        if text.endswith("```"):
-            text = text[:-3]
+        text = text.removesuffix("```")
         text = text.strip()
     start, end = text.find("{"), text.rfind("}")
     if start != -1 and end != -1 and end > start:
