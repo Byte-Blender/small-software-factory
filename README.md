@@ -7,17 +7,53 @@ runs the tests — and **a human always merges**.
 
 > Zero cost. No paid APIs. The model is swappable (Gemini free tier or local Ollama) via `.env`.
 
+## Architecture
+
+```mermaid
+graph TD;
+	__start__([start]):::first
+	fetch_issue(fetch_issue)
+	prepare_workspace(prepare_workspace)
+	coder(coder)
+	run_tests(run_tests)
+	guardrail_check(guardrail_check)
+	human_approval(human_approval)
+	open_pull_request(open_pull_request)
+	reviewer(reviewer)
+	cleanup_report(cleanup_report)
+	__end__([end]):::last
+	__start__ --> fetch_issue;
+	fetch_issue --> prepare_workspace;
+	prepare_workspace --> coder;
+	coder --> run_tests;
+	run_tests --> guardrail_check;
+	guardrail_check -. cleanup .-> cleanup_report;
+	guardrail_check -. approval .-> human_approval;
+	human_approval -. cleanup .-> cleanup_report;
+	human_approval -. pr .-> open_pull_request;
+	open_pull_request -. cleanup .-> cleanup_report;
+	open_pull_request -. reviewer .-> reviewer;
+	reviewer -. cleanup .-> cleanup_report;
+	reviewer -. retry once .-> coder;
+	cleanup_report --> __end__;
+	classDef default fill:#f9f9f9,stroke:#333;
+	classDef first fill:#e6f4ea,stroke:#333;
+	classDef last fill:#fde7e9,stroke:#333;
+```
+
+The coder itself is a nested hand-built cycle: `model_call -> tool_exec -> model_call`, exiting when the model stops requesting tools or a limit is hit.
+
 ## Status
 
 | Phase | Deliverable | State |
 |---|---|---|
-| 1 | Sandbox + 4 tools (path-safe) | ✅ **done** — tests run in-container, escapes rejected |
-| 2 | Coder subgraph (model↔tool cycle) | ⏳ next |
-| 3 | GitHub client (branch/push/PR) | 🟡 client written |
-| 4 | Full graph + human approval | ⬜ |
-| 5 | Reviewer + retry edge | ⬜ |
-| 6 | Guardrails, checkpointing, tracing | 🟡 guardrails + tracing done |
-| 7 | CI, evaluation, docs, demo | 🟡 demo repo + CI seeded |
+| 1 | Sandbox + 4 tools (path-safe) | ✅ tests run in-container, escapes rejected |
+| 2 | Coder subgraph (model↔tool cycle) | ✅ fixed issue #2 live (11 tests passing in sandbox) |
+| 3 | GitHub client (branch/push/PR) | ✅ |
+| 4 | Full graph + human approval | ✅ checkpoint/interrupt/resume tested |
+| 5 | Reviewer + retry edge | ✅ unit + routing tested |
+| 6 | Guardrails, checkpointing, tracing | ✅ |
+| 7 | CI, evaluation, docs, demo | 🟡 CI + eval harness done; demo video pending |
 
 ## Quickstart
 
