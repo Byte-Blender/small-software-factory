@@ -73,6 +73,40 @@ python scripts\smoke_sandbox.py ..\ssf-demo-inventory
 python -m pytest -q
 ```
 
+## Using the factory
+
+```powershell
+# one issue -> (approval) -> pull request + review comment
+ssf run 2
+
+# skip the approval prompt (still no auto-merge)
+ssf run 2 --auto-approve
+
+# resume an interrupted run from its SQLite checkpoint (sandbox is recreated)
+ssf resume issue-2-1765200000
+
+# print the workflow as Mermaid
+ssf graph
+```
+
+## Evaluation
+
+```powershell
+python evaluation\run_eval.py --repeats 3                 # all 8 issues, 3 runs each
+python evaluation\run_eval.py --issues 1,2 --repeats 1    # quick subset
+```
+
+Writes `evaluation/results.csv` with success rate, turns, tokens, time and guardrail
+triggers per run (runs in eval mode: no pull requests are opened).
+
+## Limitations (v1)
+
+- One language (Python), one demo repository.
+- Sequential runs only; no parallelism (free-tier rate limits).
+- No auto-merge: a human always merges, by design.
+- The coder runs to completion inside one graph node, so an interrupt mid-coder
+  resumes the whole coder node rather than a single turn.
+
 ## Demo repository
 
 [`Byte-Blender/ssf-demo-inventory`](https://github.com/Byte-Blender/ssf-demo-inventory) — a small,
