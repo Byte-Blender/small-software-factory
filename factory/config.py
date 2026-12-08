@@ -7,9 +7,32 @@ sandbox container, so keys never reach agent-controlled code.
 from __future__ import annotations
 
 import os
+import shutil
+import subprocess
 from dataclasses import dataclass
 
 from dotenv import load_dotenv
+
+
+_PLACEHOLDER_PREFIXES = ("your-", "github_pat_your", "changeme", "<")
+
+
+def _placeholder(value: str) -> bool:
+    v = (value or "").strip().lower()
+    return not v or v.startswith(_PLACEHOLDER_PREFIXES)
+
+
+def _gh_token() -> str:
+    """Fall back to the local `gh` login token if no PAT is configured yet."""
+    if shutil.which("gh") is None:
+        return ""
+    try:
+        out = subprocess.run(
+            ["gh", "auth", "token"], capture_output=True, text=True, timeout=15
+        )
+        return out.stdout.strip() if out.returncode == 0 else ""
+    except Exception:
+        return ""
 
 
 @dataclass(frozen=True)
@@ -28,17 +51,21 @@ class Settings:
 
         def need(name: str) -> str:
             value = os.environ.get(name, "").strip()
-            if not value:
+            if _placeholder(value):
                 raise RuntimeError(
                     f"Missing required setting: {name}. Copy .env.example to .env and fill it in."
                 )
             return value
 
+        github_token = os.environ.get("GITHUB_TOKEN", "").strip()
+        if _placeholder(github_token):
+            github_token = _gh_token()
+
         return cls(
             llm_base_url=need("LLM_BASE_URL"),
             llm_model=need("LLM_MODEL"),
             llm_api_key=need("LLM_API_KEY"),
-            github_token=need("GITHUB_TOKEN"),
+            github_token=github_token,
             github_repo=need("GITHUB_REPO"),
             factory_branch_prefix=os.environ.get("FACTORY_BRANCH_PREFIX", "factory/").strip()
             or "factory/",
