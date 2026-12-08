@@ -55,6 +55,7 @@ class Deps:
     limits: Limits
     model: object = None
     auto_approve: bool = False
+    create_pr: bool = True
 
     def chat_model(self):
         if self.model is None:
@@ -150,6 +151,9 @@ def make_nodes(deps: Deps) -> dict:
         return {"diff": diff, "guardrail_flags": flags}
 
     def human_approval(state: RunState) -> dict:
+        if deps.auto_approve:
+            deps.tracer.emit("graph", "human_approval", outcome="auto-approved")
+            return {}
         decision = interrupt({
             "kind": "approval",
             "branch": state.get("branch"),
@@ -167,6 +171,10 @@ def make_nodes(deps: Deps) -> dict:
         if not has_changes(repo_dir):
             return {"pr_number": None, "pr_url": None, "exit_reason": "no_changes"}
         commit_all(repo_dir, f"Factory: {state['issue']['title']} (#{state['issue']['number']})")
+        if not deps.create_pr:
+            # Evaluation mode: record what would have been pushed, open nothing.
+            deps.tracer.emit("graph", "open_pr", outcome="skipped(eval)", branch=state["branch"])
+            return {"pr_number": None, "pr_url": None}
         push_branch(
             repo_dir, state["branch"], deps.settings.github_repo, deps.settings.github_token
         )
@@ -206,6 +214,8 @@ def make_nodes(deps: Deps) -> dict:
             "turn_count": state.get("turn_count", 0),
             "tokens": state.get("prompt_tokens", 0) + state.get("completion_tokens", 0),
             "test_passed": state.get("test_result", {}).get("passed"),
+            "changes_made": bool((state.get("diff") or "").strip()),
+            "diff_lines": len((state.get("diff") or "").splitlines()),
             "pr_url": state.get("pr_url"),
             "reviewer_verdict": state.get("reviewer_verdict"),
             "retry_count": state.get("retry_count", 0),

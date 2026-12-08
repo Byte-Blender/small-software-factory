@@ -44,6 +44,12 @@ def clone_repo(repo_full_name: str, token: str, dest: str | Path, depth: int | N
     if proc.returncode != 0:
         # Never echo the URL (it contains the token).
         raise GitError(f"git clone failed: {proc.stderr.strip()[:500]}")
+    # Scrub the token from the remote URL: the sandbox can read .git/config.
+    clean_url = f"https://github.com/{repo_full_name}.git"
+    subprocess.run(
+        ["git", "-C", str(dest), "remote", "set-url", "origin", clean_url],
+        capture_output=True,
+    )
     return dest
 
 

@@ -36,16 +36,32 @@ def fresh_copy(source: Path, dest: Path) -> Path:
 
 
 def print_diff(original: Path, modified: Path) -> None:
-    proc = subprocess.run(
-        ["git", "diff", "--no-index", "--stat", "--no-color", str(original), str(modified)],
-        capture_output=True, text=True,
-    )
-    print(proc.stdout or "(no changes)")
-    proc = subprocess.run(
-        ["git", "diff", "--no-index", "--no-color", str(original), str(modified)],
-        capture_output=True, text=True,
-    )
-    print(proc.stdout[:8000] or "")
+    import difflib
+
+    skip = {".git", "__pycache__", ".pytest_cache", ".venv"}
+
+    def collect(root: Path) -> dict[str, Path]:
+        files: dict[str, Path] = {}
+        for path in root.rglob("*"):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(root)
+            if set(rel.parts) & skip or path.suffix == ".pyc":
+                continue
+            files[rel.as_posix()] = path
+        return files
+
+    old_tree, new_tree = collect(original), collect(modified)
+    changed = 0
+    for rel in sorted(set(old_tree) | set(new_tree)):
+        old = old_tree[rel].read_text(encoding="utf-8", errors="replace").splitlines(keepends=True) if rel in old_tree else []
+        new = new_tree[rel].read_text(encoding="utf-8", errors="replace").splitlines(keepends=True) if rel in new_tree else []
+        if old == new:
+            continue
+        changed += 1
+        print("".join(difflib.unified_diff(old, new, fromfile=f"a/{rel}", tofile=f"b/{rel}")))
+    if not changed:
+        print("(no changes)")
 
 
 def main() -> int:
