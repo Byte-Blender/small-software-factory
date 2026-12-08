@@ -10,9 +10,26 @@ Running log of problems and fixes. This becomes the "lessons" section of the fin
 - Docker Desktop 4.102.0 installed via winget; engine 29.10.1
 - 16 GB RAM, Intel i5-1335U, Intel Iris Xe (no discrete GPU) → local 7B models are CPU-only and slow
 
-## Phase 2+ notes
+## Phase 2 - Coder agent ✅
 
-**Gemini quirks (openai-compatible endpoint)**
+- Hand-built cycle in `factory/agents/coder.py`: `model_call` -> conditional edge -> `tool_exec`
+  -> back to `model_call`. Exits when the model stops requesting tools or a limit is hit.
+- Own turn counter in state (cap 25), wall-clock cap (600s) and token budget are the real limits;
+  LangGraph's `recursion_limit` is only a backstop.
+- Tool-call validation: every call is checked against a pydantic schema; unknown tools and bad
+  arguments get one error message and exactly one correction chance (per call id).
+- Pass check: on issue #2 the coder found `low_stock`, fixed `<=` to `<`, added a boundary test,
+  and finished with **11 passed** in the sandbox (10 turns).
+
+## Phase 4/5 - Full graph, real PR ✅
+
+- `ssf run 2` produced **PR #9** on the demo repo: branch pushed, PR opened, reviewer posted a
+  structured `approve` comment. GitHub Actions CI passed on the PR in 19s.
+- The approval interrupt fired and the run resumed from the checkpoint (auto-approved).
+- Reviewer accuracy on a good vs bad diff: **2/2** - approved the correct fix, rejected the
+  wrong fix that deleted a test (with the right reasons).
+
+## Gemini quirks (openai-compatible endpoint)
 - Model names: `gemini-2.5-flash` returns 404 on this endpoint; `gemini-3.5-flash` and
   `gemini-flash-lite-latest` work. Free-tier quotas are **per model**, so a 429 on one model
   does not mean another is exhausted.

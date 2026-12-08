@@ -58,6 +58,9 @@ TEST_OUTPUT = "11 passed in 0.31s"
 
 
 def main() -> int:
+    import sys
+
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     settings = Settings.load()
     model = make_chat_model(settings)
     tracer = Tracer(run_id="review-demo")
