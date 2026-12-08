@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from urllib.parse import quote
 
-from github import Github
+from github import Auth, Github
 
 
 @dataclass
@@ -37,7 +37,7 @@ class GitHubClient:
         self.token = token
         self.repo_full_name = repo_full_name
         self.branch_prefix = branch_prefix
-        self._gh = Github(token)
+        self._gh = Github(auth=Auth.Token(token))
         self._repo = None  # lazy
 
     @property
