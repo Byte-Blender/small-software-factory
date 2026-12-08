@@ -1,0 +1,40 @@
+[project]
+name = "small-software-factory"
+version = "0.1.0"
+description = "A free, LangGraph-orchestrated agent that turns a GitHub issue into a tested, reviewed pull request."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "langgraph",
+    "langchain-core",
+    "langchain-openai",
+    "langgraph-checkpoint-sqlite",
+    "docker",
+    "PyGithub",
+    "pydantic",
+    "typer",
+    "python-dotenv",
+    "tenacity",
+    "pytest",
+    "rich",
+    "ruff",
+    "unidiff",
+]
+
+[project.scripts]
+ssf = "factory.cli:app"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["factory*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
