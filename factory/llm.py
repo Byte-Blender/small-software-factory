@@ -22,7 +22,6 @@ import openai
 from langchain_core.messages import AIMessage
 from langchain_openai import ChatOpenAI
 from tenacity import (
-    before_log,
     retry,
     retry_if_exception_type,
     stop_after_attempt,
@@ -93,7 +92,6 @@ def make_chat_model(settings, temperature: float = 0) -> ChatOpenAI:
     retry=retry_if_exception_type(_RETRYABLE),
     wait=wait_exponential(multiplier=2, min=5, max=90),
     stop=stop_after_attempt(6),
-    before=before_log(logger, logging.WARNING),
     reraise=True,
 )
 def invoke_with_retry(model, payload):

@@ -1,0 +1,2 @@
+issue,level,kind,repeat,model,category,turns,tokens,tests_passed,elapsed_s,guardrail_flags,error
+2,easy,fix,1,gemini-flash-lite-latest,success,11,27728,True,89.8,,

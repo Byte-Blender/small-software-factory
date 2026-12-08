@@ -178,6 +178,10 @@ def make_nodes(deps: Deps) -> dict:
         push_branch(
             repo_dir, state["branch"], deps.settings.github_repo, deps.settings.github_token
         )
+        if state.get("pr_number"):
+            # A retry after review: the PR already exists, just push the new commits.
+            deps.tracer.emit("graph", "open_pr", outcome="updated", pr=state["pr_number"])
+            return {}
         body = (
             f"Closes #{state['issue']['number']}\n\n"
             f"Automated change by the Small Software Factory.\n\n"
