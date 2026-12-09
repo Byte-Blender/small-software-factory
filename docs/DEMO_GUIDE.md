@@ -54,3 +54,34 @@ Already covered by real artifacts in the demo repo:
 - the trap run's honest "no changes" outcome
 - `evaluation/results.csv` and the results table
 - the Mermaid architecture diagram rendered by GitHub
+
+## 4. Web UI
+
+`ssf serve` starts the UI at http://127.0.0.1:8765:
+
+- **Full mode (local)**: Docker running and `.env` configured - start runs, watch
+  the live trace, approve/reject the diff, follow the PR link.
+- **Read-only mode**: browse past runs, traces and summaries. No Docker, no secrets.
+
+### Deploying the read-only dashboard (free)
+
+The read-only app needs only `fastapi` + `uvicorn` (heavy imports are lazy):
+
+```
+# requirements-web.txt
+fastapi
+uvicorn
+```
+
+Start command (Render / Railway / Fly free tier):
+
+```
+uvicorn factory.webapp:app --host 0.0.0.0 --port $PORT
+```
+
+`factory.webapp:app` is read-only by default and serves `demo_data/`, which is
+committed, so the deployed page shows real traces with no secrets and no Docker.
+
+Do **not** deploy the full runner: it needs a Docker daemon, the model key and the
+GitHub token. That is a deliberate security boundary, not a limitation.
+
