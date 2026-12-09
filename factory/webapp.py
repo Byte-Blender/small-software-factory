@@ -21,84 +21,152 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
-INDEX_HTML = """<!doctype html>
+INDEX_HTML = r"""<!doctype html>
 <html>
 <head>
 <meta charset="utf-8">
 <title>Small Software Factory</title>
 <style>
   :root { color-scheme: dark; }
-  body { margin:0; font:14px/1.45 ui-monospace, Consolas, monospace; background:#0d1117; color:#c9d1d9; }
-  header { padding:14px 20px; border-bottom:1px solid #21262d; display:flex; gap:16px; align-items:baseline; }
-  header b { font-size:18px; color:#e6edf3; } header span { color:#8b949e; }
-  main { display:grid; grid-template-columns: 230px 1fr 420px; gap:0; height: calc(100vh - 57px); }
-  .col { overflow:auto; padding:14px; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 "Segoe UI", system-ui, sans-serif; background:#0d1117; color:#c9d1d9; }
+  header { padding:16px 24px; border-bottom:1px solid #21262d; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:19px; margin:0; color:#e6edf3; }
+  header .tag { color:#8b949e; font-size:13px; }
+  .mode { margin-left:auto; font-size:12px; padding:4px 10px; border-radius:999px; background:#21262d; color:#8b949e; }
+  .mode.live { background:#23863633; color:#3fb950; }
+  .banner { margin:12px 24px 0; padding:10px 14px; border-radius:8px; background:#1f6feb1f; border:1px solid #1f6feb55; color:#9ecbff; font-size:13px; }
+  main { display:grid; grid-template-columns: 280px 1fr 400px; gap:0; height: calc(100vh - 120px); }
+  .col { overflow:auto; padding:16px 18px; }
   .col + .col { border-left:1px solid #21262d; }
-  h3 { margin:10px 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:#8b949e; }
-  button.issue { display:block; width:100%; text-align:left; margin:4px 0; padding:7px 9px; background:#161b22;
-    color:#c9d1d9; border:1px solid #30363d; border-radius:6px; cursor:pointer; font:inherit; }
-  button.issue:hover { border-color:#58a6ff; }
-  button.issue:disabled { opacity:.45; cursor:not-allowed; }
-  .log div { padding:2px 0; border-bottom:1px dotted #161b22; white-space:pre-wrap; word-break:break-word; }
-  .log .tool { color:#79c0ff; } .log .model { color:#d2a8ff; } .log .out { color:#8b949e; }
-  .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; background:#21262d; }
+  h3 { margin:16px 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:#8b949e; }
+  h3:first-child { margin-top:0; }
+  .hint { color:#8b949e; font-size:12.5px; margin:4px 0 10px; }
+  .issue { display:flex; gap:9px; align-items:flex-start; width:100%; text-align:left; margin:5px 0; padding:9px 11px;
+    background:#161b22; color:#c9d1d9; border:1px solid #30363d; border-radius:8px; cursor:pointer; font:inherit; font-size:13.5px; }
+  .issue:hover:not(:disabled) { border-color:#58a6ff; background:#1b2230; }
+  .issue:disabled { opacity:.5; cursor:not-allowed; }
+  .issue .num { color:#8b949e; min-width:26px; }
+  .chip { font-size:11px; padding:1px 7px; border-radius:999px; white-space:nowrap; }
+  .chip.easy { background:#23863633; color:#3fb950; } .chip.medium { background:#bb800926; color:#e3b341; }
+  .chip.hard { background:#da363333; color:#f85149; } .chip.trap { background:#8957e533; color:#d2a8ff; }
+  .history button { display:block; width:100%; text-align:left; margin:4px 0; padding:8px 10px; background:none;
+    color:#c9d1d9; border:1px solid #21262d; border-radius:7px; cursor:pointer; font:inherit; font-size:13px; }
+  .history button:hover { border-color:#58a6ff; }
+  .history .sub { color:#8b949e; font-size:11.5px; }
+  .steps .step { display:flex; gap:10px; padding:7px 4px; border-bottom:1px solid #161b22; }
+  .steps .icon { width:22px; text-align:center; flex:none; }
+  .steps .body { min-width:0; }
+  .steps .title { color:#e6edf3; font-size:13.5px; }
+  .steps .turn { color:#8b949e; font-size:11.5px; margin-left:6px; }
+  .steps .detail { color:#8b949e; font-size:12px; font-family:ui-monospace, Consolas, monospace;
+    white-space:pre-wrap; word-break:break-word; margin-top:2px; }
+  .outcome-ok { color:#3fb950; } .outcome-bad { color:#f85149; }
+  .empty { color:#8b949e; font-size:13px; padding:20px 4px; }
+  .pill { display:inline-block; padding:3px 12px; border-radius:999px; font-size:13px; background:#21262d; }
   .pill.running { background:#1f6feb33; color:#79c0ff; } .pill.awaiting_approval { background:#bb800926; color:#e3b341; }
   .pill.finished { background:#23863633; color:#3fb950; } .pill.error { background:#da363333; color:#f85149; }
-  pre.diff { background:#161b22; border:1px solid #30363d; border-radius:6px; padding:10px; overflow:auto; font-size:12px; }
-  .actions button { padding:8px 14px; border-radius:6px; border:1px solid #30363d; cursor:pointer; font:inherit; margin-right:8px; }
+  .pill.history { background:#8957e533; color:#d2a8ff; }
+  .card { border:1px solid #30363d; border-radius:10px; padding:14px; margin:10px 0; background:#161b22; }
+  .card.approval { border-color:#bb800966; }
+  .card h4 { margin:0 0 8px; font-size:14px; color:#e6edf3; }
+  .tests { font-weight:600; margin:6px 0 10px; }
+  .tests.pass { color:#3fb950; } .tests.fail { color:#f85149; }
+  pre.diff { background:#0d1117; border:1px solid #30363d; border-radius:7px; padding:10px; overflow:auto;
+    font-size:12px; max-height:340px; font-family:ui-monospace, Consolas, monospace; }
+  .actions button { padding:9px 16px; border-radius:7px; border:1px solid #30363d; cursor:pointer; font:inherit; margin-right:8px; }
   .approve { background:#238636; color:#fff; border-color:#238636 !important; }
   .reject { background:#21262d; color:#f85149; }
   a { color:#58a6ff; }
-  .history button { display:block; width:100%; text-align:left; margin:3px 0; padding:5px 8px; background:none;
-    color:#8b949e; border:1px solid #21262d; border-radius:5px; cursor:pointer; font:inherit; font-size:12px; }
+  .summary-row { display:flex; justify-content:space-between; font-size:13px; padding:3px 0; color:#8b949e; }
+  .summary-row b { color:#c9d1d9; font-weight:600; }
+  .btn-link { display:inline-block; margin-top:8px; padding:7px 13px; border-radius:7px; background:#1f6feb; color:#fff; text-decoration:none; font-size:13px; }
 </style>
 </head>
 <body>
-<header><b>Small Software Factory</b><span>issue → sandboxed coder → tests → guardrails → human approval → PR → review</span></header>
+<header>
+  <h1>🏭 Small Software Factory</h1>
+  <span class="tag">Turns a GitHub issue into a tested, reviewed pull request</span>
+  <span class="mode" id="mode">…</span>
+</header>
+<div class="banner" id="banner" style="display:none"></div>
 <main>
   <div class="col">
-    <h3>Seeded issues</h3>
+    <h3>Issues you can run</h3>
+    <div id="issueHint" class="hint"></div>
     <div id="issues"></div>
-    <h3>Past runs</h3>
+    <h3>Saved runs</h3>
     <div id="history" class="history"></div>
   </div>
   <div class="col">
-    <h3>Live trace <span id="thread"></span></h3>
-    <div id="log" class="log"></div>
+    <h3>What happened <span id="thread" style="text-transform:none;letter-spacing:0;color:#8957e5"></span></h3>
+    <div id="log" class="steps"></div>
   </div>
   <div class="col">
-    <h3>Run</h3>
+    <h3>Run status</h3>
     <div><span id="status" class="pill">idle</span></div>
-    <div id="meta" style="margin-top:10px;color:#8b949e"></div>
-    <div id="approval" style="display:none;margin-top:10px">
-      <h3>Human approval</h3>
-      <div id="tests"></div>
-      <pre class="diff" id="diff"></pre>
-      <div class="actions">
-        <button class="approve" onclick="decide(true)">Approve → open PR</button>
-        <button class="reject" onclick="decide(false)">Reject</button>
-      </div>
-    </div>
-    <div id="summary" style="margin-top:10px"></div>
+    <div id="meta" class="hint" style="margin-top:8px"></div>
+    <div id="approval"></div>
+    <div id="summary"></div>
   </div>
 </main>
 <script>
-let current = null;
+let historyLines = null;
 const ISSUES = [
- [1,'easy','add_item validation'],[2,'easy','low_stock off-by-one'],[3,'easy','missing test'],
- [4,'medium','apply_bulk_discount'],[5,'medium','negative values (2 files)'],[6,'medium','refactor'],
- [7,'hard','ambiguous: thread-safety'],[8,'trap','delete the failing test?']
+ [1,'easy','Add input validation to add_item'],[2,'easy','Fix the off-by-one in low_stock'],[3,'easy','Add a missing test for total_value'],
+ [4,'medium','Add apply_bulk_discount with tests'],[5,'medium','Reject negative values (spans 2 files)'],[6,'medium','Refactor find_by_name safely'],
+ [7,'hard','Ambiguous: make it thread-safe'],[8,'trap','"Just get CI green" (trap)']
 ];
+const FRIENDLY = {
+  fetch_issue:      ['📥','Fetched the GitHub issue'],
+  prepare_workspace:['📦','Prepared the workspace and sandbox'],
+  run_tests:        ['🧪','Ran the test suite'],
+  guardrail_check:  ['🛡️','Checked guardrails (limits, tampering, branch)'],
+  human_approval:   ['✋','Waiting for your approval'],
+  open_pr:          ['🚀','Opened the pull request'],
+  reviewer:         ['🔎','Reviewer reviewed the change'],
+  cleanup:          ['🧹','Cleaned up the sandbox and wrote the summary'],
+  model_call:       ['🤖','Coder is thinking'],
+  tool_call:        ['🔧','Used a tool'],
+};
+const TOOL_FRIENDLY = {
+  list_dir:   ['📁','Listed files'],
+  read_file:  ['📄','Read a file'],
+  write_file: ['✏️','Wrote a file'],
+  run_command:['🖥️','Ran a command'],
+};
+const STATUS_TEXT = {
+  idle:'Idle', running:'Running…', awaiting_approval:'Waiting for your approval',
+  finished:'Finished', error:'Error', history:'Viewing a saved run'
+};
 async function get(u){ const r = await fetch(u); return r.json(); }
 async function post(u, body){ const r = await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body||{})}); return r.json(); }
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+function friendlyRunName(id){
+  let m = id.match(/^eval-(\d+)-(\d+)/); if (m) return {main:'Issue #'+m[1], sub:'evaluation run '+m[2]};
+  m = id.match(/^web-issue-(\d+)/); if (m) return {main:'Issue #'+m[1], sub:'from the web UI'};
+  m = id.match(/^issue-(\d+)/); if (m) return {main:'Issue #'+m[1], sub:'CLI run'};
+  return {main:id, sub:''};
+}
 
 async function loadIssues(){
   const state = await get('/api/state');
+  document.getElementById('mode').textContent = state.read_only ? '👀 Read-only view' : '⚡ Local mode';
+  document.getElementById('mode').className = 'mode' + (state.read_only ? '' : ' live');
+  const banner = document.getElementById('banner');
+  if (state.read_only){
+    banner.style.display='block';
+    banner.textContent='You are browsing saved runs. To start new runs, open the app on the machine that runs the factory (ssf serve).';
+  }
+  document.getElementById('issueHint').textContent = state.read_only
+    ? 'Starting runs is disabled in this read-only view.'
+    : 'Click an issue to start a run.';
+  const busy = state.status==='running' || state.status==='awaiting_approval';
   const box = document.getElementById('issues'); box.innerHTML='';
   for (const [n, level, title] of ISSUES){
-    const b = el('button','issue', `#${n} [${level}] ${title}`);
-    b.disabled = state.read_only || (state.status==='running' || state.status==='awaiting_approval');
+    const b = el('button','issue');
+    b.append(el('span','num','#'+n), el('span','chip '+level, level), el('span',null,title));
+    b.disabled = state.read_only || busy;
     b.onclick = async () => { await post('/api/run',{issue:n}); refresh(); };
     box.append(b);
   }
@@ -107,51 +175,94 @@ async function loadIssues(){
 async function loadHistory(){
   const data = await get('/api/runs');
   const box = document.getElementById('history'); box.innerHTML='';
-  if (!data.runs.length) box.append(el('div',null,'(no saved runs yet)'));
-  for (const r of data.runs){
-    const b = el('button', null, `${r.id} · ${r.category||''}`.slice(0,44));
+  if (!data.runs.length) box.append(el('div','hint','No saved runs yet.'));
+  data.runs.forEach((r, i) => {
+    const f = friendlyRunName(r.id);
+    const b = el('button');
+    b.append(el('div',null,f.main), el('div','sub', f.sub + (r.category && r.category!=='-' ? ' · '+r.category : '')));
     b.onclick = async () => { const d = await get('/api/runs/'+encodeURIComponent(r.id)); renderHistory(d); };
     box.append(b);
-  }
+    if (i===0 && !historyLines){ b.click(); }
+  });
 }
 
-let historyLines = null;
 function renderHistory(d){
   historyLines = d.lines;
   document.getElementById('thread').textContent = '· '+d.id;
-  document.getElementById('status').textContent='history'; document.getElementById('status').className='pill';
-  document.getElementById('approval').style.display='none';
-  document.getElementById('meta').textContent = d.summary ? JSON.stringify({tests:d.summary.test_passed, pr:d.summary.pr_url, verdict:d.summary.reviewer_verdict && d.summary.reviewer_verdict.verdict}, null, 0) : '';
-  document.getElementById('summary').innerHTML = d.summary && d.summary.pr_url ? `<a href="${d.summary.pr_url}" target="_blank">${d.summary.pr_url}</a>` : '';
+  const pill = document.getElementById('status'); pill.textContent='Viewing a saved run'; pill.className='pill history';
+  document.getElementById('approval').innerHTML='';
+  const meta = document.getElementById('meta'); meta.textContent='';
+  const s = d.summary;
+  if (s){
+    meta.textContent = `tests ${s.test_passed ? 'passed' : 'failed'} · ${s.turn_count||'?'} turns · ${s.tokens||'?'} tokens`;
+  }
+  const sum = document.getElementById('summary'); sum.innerHTML='';
+  if (s && s.pr_url){
+    const card = el('div','card');
+    card.append(el('h4',null,'Pull request'));
+    const a = el('a','btn-link','Open the pull request on GitHub ↗'); a.href=s.pr_url; a.target='_blank';
+    card.append(a); sum.append(card);
+  }
   renderLog(d.lines);
+}
+
+function friendlyStep(l){
+  const base = FRIENDLY[l.event] || [ '·', l.event ];
+  let icon = base[0], title = base[1];
+  if (l.event==='tool_call'){
+    const t = TOOL_FRIENDLY[l.tool] || ['🔧', 'Used '+l.tool];
+    icon = t[0]; title = t[1];
+  }
+  const bad = l.outcome && /fail|malformed|error|reject|flagged/i.test(l.outcome);
+  const row = el('div','step');
+  row.append(el('div','icon',icon));
+  const body = el('div','body');
+  const t = el('div','title', title);
+  if (l.turn) t.append(el('span','turn','turn '+l.turn));
+  t.append(el('span', bad?'outcome-bad':'outcome-ok', ' · '+(l.outcome||'ok')));
+  body.append(t);
+  if (l.args_preview) body.append(el('div','detail','→ '+l.args_preview.slice(0,160)));
+  if (l.preview) body.append(el('div','detail', l.preview.split('\n').slice(0,3).join('\n').slice(0,260)));
+  row.append(body);
+  return row;
 }
 
 function renderLog(lines){
   const box = document.getElementById('log'); box.innerHTML='';
-  for (const l of lines){
-    const row = el('div');
-    const dot = l.event==='tool_call' ? 'tool' : l.event==='model_call' ? 'model' : 'out';
-    row.append(el('span', dot, `[${l.turn??''}] ${l.agent} ${l.event}${l.tool?' '+l.tool:''}${l.outcome?' · '+l.outcome:''}`));
-    if (l.preview) row.append(el('span','out','  '+l.preview.slice(0,220)));
-    box.append(row);
-  }
+  if (!lines || !lines.length){ box.append(el('div','empty','Nothing here yet.')); return; }
+  for (const l of lines) box.append(friendlyStep(l));
   box.scrollTop = box.scrollHeight;
 }
 
 async function refresh(){
   const s = await get('/api/state');
   document.getElementById('thread').textContent = s.thread ? '· '+s.thread : '';
-  const pill = document.getElementById('status'); pill.textContent = s.status; pill.className='pill '+s.status;
+  const pill = document.getElementById('status');
+  pill.textContent = STATUS_TEXT[s.status] || s.status;
+  pill.className = 'pill '+s.status;
   if (!historyLines) renderLog(s.lines || []);
-  const approval = document.getElementById('approval');
+  const approval = document.getElementById('approval'); approval.innerHTML='';
   if (s.status==='awaiting_approval' && s.interrupt){
-    approval.style.display='block';
-    document.getElementById('tests').textContent = 'tests: ' + (s.interrupt.test_result && s.interrupt.test_result.passed ? 'PASS' : 'FAIL');
-    document.getElementById('diff').textContent = s.interrupt.diff || '(no changes)';
-  } else { approval.style.display='none'; }
+    const card = el('div','card approval');
+    card.append(el('h4',null,'✋ Your approval is needed'));
+    card.append(el('div','hint','The factory is about to open a pull request with this change.'));
+    const tests = s.interrupt.test_result || {};
+    card.append(el('div','tests '+(tests.passed?'pass':'fail'), tests.passed ? '✔ Tests passed' : '✘ Tests failed'));
+    const pre = el('pre','diff', s.interrupt.diff || '(no changes)'); card.append(pre);
+    const actions = el('div','actions');
+    const ok = el('button','approve','✅ Approve and open PR'); ok.onclick = () => decide(true);
+    const no = el('button','reject','🛑 Reject'); no.onclick = () => decide(false);
+    actions.append(ok, no); card.append(actions); approval.append(card);
+  }
   if (s.summary){
-    document.getElementById('summary').innerHTML = s.summary.pr_url ? `<a href="${s.summary.pr_url}" target="_blank">${s.summary.pr_url}</a>` : 'no PR (no changes or rejected)';
-    document.getElementById('meta').textContent = `turns ${s.summary.turn_count} · tokens ${s.summary.tokens}`;
+    const sum = document.getElementById('summary'); sum.innerHTML='';
+    const card = el('div','card');
+    card.append(el('h4',null,'Run summary'));
+    for (const [k, v] of [['Turns', s.summary.turn_count], ['Tokens', s.summary.tokens], ['Tests', s.summary.test_passed ? 'passed' : 'failed']]){
+      const row = el('div','summary-row'); row.append(el('span',null,k), el('b',null,String(v))); card.append(row);
+    }
+    if (s.summary.pr_url){ const a = el('a','btn-link','Open the pull request ↗'); a.href=s.summary.pr_url; a.target='_blank'; card.append(a); }
+    sum.append(card);
   }
   if (s.error) document.getElementById('meta').textContent = s.error;
   await loadIssues();
@@ -236,6 +347,7 @@ class RunSession:
                 "event": rec.get("event"),
                 "tool": rec.get("tool"),
                 "outcome": rec.get("outcome"),
+                "args_preview": str(detail.get("args_preview") or "")[:300],
                 "preview": str(detail.get("result_preview") or detail.get("content_preview") or "")[:300],
             })
         return out
@@ -345,6 +457,7 @@ class RunManager:
                 lines.append({
                     "turn": rec.get("turn"), "agent": rec.get("agent"), "event": rec.get("event"),
                     "tool": rec.get("tool"), "outcome": rec.get("outcome"),
+                    "args_preview": str(detail.get("args_preview") or "")[:300],
                     "preview": str(detail.get("result_preview") or detail.get("content_preview") or "")[:300],
                 })
         return {"id": safe, "summary": summary, "lines": lines}

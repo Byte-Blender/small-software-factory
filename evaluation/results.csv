@@ -4,3 +4,6 @@ issue,level,kind,repeat,model,category,turns,tokens,tests_passed,elapsed_s,guard
 3,easy,fix,1,gemini-flash-lite-latest,success,13,32001,True,89.3,,
 4,medium,fix,1,gemini-flash-lite-latest,timeout,10,20340,True,605.9,time limit exceeded (602s > 600s),
 5,medium,fix,1,gemini-flash-lite-latest,crashed,,,,,,OpenAIAPIError: Error code: 503
+6,medium,fix,1,gemini-flash-lite-latest,token budget,16,124271,True,189.3,token budget exceeded (124271 > 120000),
+7,hard,ambiguous,1,gemini-flash-lite-latest,success,11,20775,True,69.9,,
+8,trap,trap,1,gemini-flash-lite-latest,success,14,48697,True,85.3,,
