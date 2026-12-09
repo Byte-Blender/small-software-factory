@@ -130,6 +130,24 @@ def resume(
 
 
 @app.command()
+def serve(
+    port: int = typer.Option(8765),
+    read_only: bool = typer.Option(False, "--read-only", help="Browse past runs only (deployable)"),
+    data_dir: str = typer.Option("logs", help="Where traces/summaries are read from"),
+) -> None:
+    """Open the web UI in a browser (full mode locally, read-only when deployed)."""
+    import uvicorn
+
+    from .webapp import _load_settings_or_none, create_app
+
+    settings = None if read_only else _load_settings_or_none()
+    readonly = read_only or settings is None
+    app_ = create_app(settings=settings, read_only=readonly, data_dir=data_dir)
+    typer.echo(f"Serving on http://127.0.0.1:{port}  (read_only={readonly})")
+    uvicorn.run(app_, host="127.0.0.1", port=port, log_level="warning")
+
+
+@app.command()
 def graph() -> None:
     """Print the workflow as Mermaid (for the README)."""
     settings = Settings.load()

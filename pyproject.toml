@@ -19,6 +19,8 @@ dependencies = [
     "rich",
     "ruff",
     "unidiff",
+    "fastapi",
+    "uvicorn",
 ]
 
 [project.scripts]

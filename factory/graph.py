@@ -229,6 +229,9 @@ def make_nodes(deps: Deps) -> dict:
         out = Path("runs") / "last_summary.json"
         out.parent.mkdir(exist_ok=True)
         out.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        # Also keep a per-run copy next to the trace, for the history view.
+        per_run = Path(deps.tracer.log_dir) / f"{deps.tracer.run_id}.summary.json"
+        per_run.write_text(json.dumps(summary, indent=2), encoding="utf-8")
         deps.tracer.emit("graph", "cleanup", outcome="done", summary=str(out))
         return {"summary": str(out)}
 
