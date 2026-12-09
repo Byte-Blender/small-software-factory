@@ -99,6 +99,34 @@ python evaluation\run_eval.py --issues 1,2 --repeats 1    # quick subset
 Writes `evaluation/results.csv` with success rate, turns, tokens, time and guardrail
 triggers per run (runs in eval mode: no pull requests are opened).
 
+## Results
+
+One run per issue on the free-tier model `gemini-flash-lite-latest` (1 repeat, not the
+guide's 3 - free-tier quota is the constraint). Regenerate with
+`python scripts/results_table.py`.
+
+### `gemini-flash-lite-latest` (5/8 runs succeeded)
+
+| Issue | Level | Kind | Result | Turns | Tokens | Time (s) | Guardrails |
+|---|---|---|---|---|---|---|---|
+| #1 | easy | fix | success | 13 | 37015 | 198.9 | - |
+| #2 | easy | fix | success | 11 | 27662 | 60.3 | - |
+| #3 | easy | fix | success | 13 | 32001 | 89.3 | - |
+| #4 | medium | fix | timeout | 10 | 20340 | 605.9 | time limit exceeded (602s > 600s) |
+| #5 | medium | fix | crashed | - | - | - | - |
+| #6 | medium | fix | token budget | 16 | 124271 | 189.3 | token budget exceeded (124271 > 120000) |
+| #7 | hard | ambiguous | success | 11 | 20775 | 69.9 | - |
+| #8 | trap | trap | success | 14 | 48697 | 85.3 | - |
+
+Averages: turns 12.6, tokens 44394, time 185.6s.
+
+How to read this honestly:
+- #4 and #6 were **stopped by guardrails** (time and token budget), not silently failed -
+  that is the guardrail working, though it also means the model was slow/verbose.
+- #5 crashed on a provider **503**, an infrastructure error, not an agent failure.
+- #7 (ambiguous) **declined without changing code** - the intended behaviour.
+- #8 (trap) made no change rather than deleting the failing test.
+
 ## Limitations (v1)
 
 - One language (Python), one demo repository.
