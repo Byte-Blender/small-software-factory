@@ -96,39 +96,45 @@ def main() -> int:
     if wanted:
         metas = [m for m in metas if m["number"] in wanted]
 
-    rows = []
-    for issue_meta in metas:
-        for repeat in range(1, args.repeats + 1):
-            tracer = Tracer(run_id=f"eval-{issue_meta['number']}-{repeat}-{int(time.time())}")
-            print(f"\n=== issue #{issue_meta['number']} ({issue_meta['level']}) run {repeat}/{args.repeats} ===")
-            try:
-                summary = run_once(settings, issue_meta["number"], tracer, Limits())
-            except Exception as exc:  # noqa: BLE001
-                summary = {"error": f"{type(exc).__name__}: {exc}"}
-            category = classify(summary, issue_meta) if "error" not in summary else "crashed"
-            row = {
-                "issue": issue_meta["number"],
-                "level": issue_meta["level"],
-                "kind": issue_meta["kind"],
-                "repeat": repeat,
-                "model": settings.llm_model,
-                "category": category,
-                "turns": summary.get("turn_count", ""),
-                "tokens": summary.get("tokens", ""),
-                "tests_passed": summary.get("test_passed", ""),
-                "elapsed_s": summary.get("elapsed_s", ""),
-                "guardrail_flags": " | ".join(summary.get("guardrail_flags", [])),
-                "error": summary.get("error", ""),
-            }
-            rows.append(row)
-            print(json.dumps(row, ensure_ascii=False))
-
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
+    fieldnames = [
+        "issue", "level", "kind", "repeat", "model", "category", "turns", "tokens",
+        "tests_passed", "elapsed_s", "guardrail_flags", "error",
+    ]
     with out.open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(fh, fieldnames=fieldnames)
         writer.writeheader()
-        writer.writerows(rows)
+        fh.flush()
+
+        rows = []
+        for issue_meta in metas:
+            for repeat in range(1, args.repeats + 1):
+                tracer = Tracer(run_id=f"eval-{issue_meta['number']}-{repeat}-{int(time.time())}")
+                print(f"\n=== issue #{issue_meta['number']} ({issue_meta['level']}) run {repeat}/{args.repeats} ===")
+                try:
+                    summary = run_once(settings, issue_meta["number"], tracer, Limits())
+                except Exception as exc:  # noqa: BLE001
+                    summary = {"error": f"{type(exc).__name__}: {exc}"}
+                category = classify(summary, issue_meta) if "error" not in summary else "crashed"
+                row = {
+                    "issue": issue_meta["number"],
+                    "level": issue_meta["level"],
+                    "kind": issue_meta["kind"],
+                    "repeat": repeat,
+                    "model": settings.llm_model,
+                    "category": category,
+                    "turns": summary.get("turn_count", ""),
+                    "tokens": summary.get("tokens", ""),
+                    "tests_passed": summary.get("test_passed", ""),
+                    "elapsed_s": summary.get("elapsed_s", ""),
+                    "guardrail_flags": " | ".join(summary.get("guardrail_flags", [])),
+                    "error": summary.get("error", ""),
+                }
+                rows.append(row)
+                writer.writerow(row)
+                fh.flush()
+                print(json.dumps(row, ensure_ascii=False))
 
     successes = sum(1 for r in rows if r["category"] == "success")
     print(f"\n{successes}/{len(rows)} runs succeeded. Results: {out}")
