@@ -1,0 +1,12 @@
+# Deploy the read-only web UI for free on Render (https://render.com).
+# It serves demo_data/ - no Docker, no secrets, no model calls.
+services:
+  - type: web
+    name: small-software-factory
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-web.txt
+    startCommand: uvicorn factory.webapp:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
