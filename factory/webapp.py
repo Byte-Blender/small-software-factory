@@ -55,7 +55,6 @@ INDEX_HTML = r"""<!doctype html>
   .history button:hover { border-color:#58a6ff; }
   .history .sub { color:#8b949e; font-size:11.5px; }
   .steps .step { display:flex; gap:10px; padding:7px 4px; border-bottom:1px solid #161b22; }
-  .steps .icon { width:22px; text-align:center; flex:none; }
   .steps .body { min-width:0; }
   .steps .title { color:#e6edf3; font-size:13.5px; }
   .steps .turn { color:#8b949e; font-size:11.5px; margin-left:6px; }
@@ -85,9 +84,9 @@ INDEX_HTML = r"""<!doctype html>
 </head>
 <body>
 <header>
-  <h1>🏭 Small Software Factory</h1>
+  <h1>Small Software Factory</h1>
   <span class="tag">Turns a GitHub issue into a tested, reviewed pull request</span>
-  <span class="mode" id="mode">…</span>
+  <span class="mode" id="mode">...</span>
 </header>
 <div class="banner" id="banner" style="display:none"></div>
 <main>
@@ -118,25 +117,25 @@ const ISSUES = [
  [7,'hard','Ambiguous: make it thread-safe'],[8,'trap','"Just get CI green" (trap)']
 ];
 const FRIENDLY = {
-  fetch_issue:      ['📥','Fetched the GitHub issue'],
-  prepare_workspace:['📦','Prepared the workspace and sandbox'],
-  run_tests:        ['🧪','Ran the test suite'],
-  guardrail_check:  ['🛡️','Checked guardrails (limits, tampering, branch)'],
-  human_approval:   ['✋','Waiting for your approval'],
-  open_pr:          ['🚀','Opened the pull request'],
-  reviewer:         ['🔎','Reviewer reviewed the change'],
-  cleanup:          ['🧹','Cleaned up the sandbox and wrote the summary'],
-  model_call:       ['🤖','Coder is thinking'],
-  tool_call:        ['🔧','Used a tool'],
+  fetch_issue:      'Fetched the GitHub issue',
+  prepare_workspace:'Prepared the workspace and sandbox',
+  run_tests:        'Ran the test suite',
+  guardrail_check:  'Checked guardrails (limits, tampering, branch)',
+  human_approval:   'Waiting for your approval',
+  open_pr:          'Opened the pull request',
+  reviewer:         'Reviewer reviewed the change',
+  cleanup:          'Cleaned up the sandbox and wrote the summary',
+  model_call:       'Coder is thinking',
+  tool_call:        'Used a tool',
 };
 const TOOL_FRIENDLY = {
-  list_dir:   ['📁','Listed files'],
-  read_file:  ['📄','Read a file'],
-  write_file: ['✏️','Wrote a file'],
-  run_command:['🖥️','Ran a command'],
+  list_dir:   'Listed files',
+  read_file:  'Read a file',
+  write_file: 'Wrote a file',
+  run_command:'Ran a command',
 };
 const STATUS_TEXT = {
-  idle:'Idle', running:'Running…', awaiting_approval:'Waiting for your approval',
+  idle:'Idle', running:'Running...', awaiting_approval:'Waiting for your approval',
   finished:'Finished', error:'Error', history:'Viewing a saved run'
 };
 async function get(u){ const r = await fetch(u); return r.json(); }
@@ -151,7 +150,7 @@ function friendlyRunName(id){
 
 async function loadIssues(){
   const state = await get('/api/state');
-  document.getElementById('mode').textContent = state.read_only ? '👀 Read-only view' : '⚡ Local mode';
+  document.getElementById('mode').textContent = state.read_only ? 'Read-only view' : 'Local mode';
   document.getElementById('mode').className = 'mode' + (state.read_only ? '' : ' live');
   const banner = document.getElementById('banner');
   if (state.read_only){
@@ -179,7 +178,7 @@ async function loadHistory(){
   data.runs.forEach((r, i) => {
     const f = friendlyRunName(r.id);
     const b = el('button');
-    b.append(el('div',null,f.main), el('div','sub', f.sub + (r.category && r.category!=='-' ? ' · '+r.category : '')));
+    b.append(el('div',null,f.main), el('div','sub', f.sub + (r.category && r.category!=='-' ? ' - '+r.category : '')));
     b.onclick = async () => { const d = await get('/api/runs/'+encodeURIComponent(r.id)); renderHistory(d); };
     box.append(b);
     if (i===0 && !historyLines){ b.click(); }
@@ -188,40 +187,37 @@ async function loadHistory(){
 
 function renderHistory(d){
   historyLines = d.lines;
-  document.getElementById('thread').textContent = '· '+d.id;
+  document.getElementById('thread').textContent = ' - '+d.id;
   const pill = document.getElementById('status'); pill.textContent='Viewing a saved run'; pill.className='pill history';
   document.getElementById('approval').innerHTML='';
   const meta = document.getElementById('meta'); meta.textContent='';
   const s = d.summary;
   if (s){
-    meta.textContent = `tests ${s.test_passed ? 'passed' : 'failed'} · ${s.turn_count||'?'} turns · ${s.tokens||'?'} tokens`;
+    meta.textContent = `tests ${s.test_passed ? 'passed' : 'failed'} - ${s.turn_count||'?'} turns - ${s.tokens||'?'} tokens`;
   }
   const sum = document.getElementById('summary'); sum.innerHTML='';
   if (s && s.pr_url){
     const card = el('div','card');
     card.append(el('h4',null,'Pull request'));
-    const a = el('a','btn-link','Open the pull request on GitHub ↗'); a.href=s.pr_url; a.target='_blank';
+    const a = el('a','btn-link','Open the pull request on GitHub'); a.href=s.pr_url; a.target='_blank';
     card.append(a); sum.append(card);
   }
   renderLog(d.lines);
 }
 
 function friendlyStep(l){
-  const base = FRIENDLY[l.event] || [ '·', l.event ];
-  let icon = base[0], title = base[1];
+  let title = FRIENDLY[l.event] || l.event;
   if (l.event==='tool_call'){
-    const t = TOOL_FRIENDLY[l.tool] || ['🔧', 'Used '+l.tool];
-    icon = t[0]; title = t[1];
+    title = TOOL_FRIENDLY[l.tool] || ('Used '+l.tool);
   }
   const bad = l.outcome && /fail|malformed|error|reject|flagged/i.test(l.outcome);
   const row = el('div','step');
-  row.append(el('div','icon',icon));
   const body = el('div','body');
   const t = el('div','title', title);
   if (l.turn) t.append(el('span','turn','turn '+l.turn));
-  t.append(el('span', bad?'outcome-bad':'outcome-ok', ' · '+(l.outcome||'ok')));
+  t.append(el('span', bad?'outcome-bad':'outcome-ok', ' - '+(l.outcome||'ok')));
   body.append(t);
-  if (l.args_preview) body.append(el('div','detail','→ '+l.args_preview.slice(0,160)));
+  if (l.args_preview) body.append(el('div','detail','-> '+l.args_preview.slice(0,160)));
   if (l.preview) body.append(el('div','detail', l.preview.split('\n').slice(0,3).join('\n').slice(0,260)));
   row.append(body);
   return row;
@@ -236,7 +232,7 @@ function renderLog(lines){
 
 async function refresh(){
   const s = await get('/api/state');
-  document.getElementById('thread').textContent = s.thread ? '· '+s.thread : '';
+  document.getElementById('thread').textContent = s.thread ? ' - '+s.thread : '';
   const pill = document.getElementById('status');
   pill.textContent = STATUS_TEXT[s.status] || s.status;
   pill.className = 'pill '+s.status;
@@ -244,14 +240,14 @@ async function refresh(){
   const approval = document.getElementById('approval'); approval.innerHTML='';
   if (s.status==='awaiting_approval' && s.interrupt){
     const card = el('div','card approval');
-    card.append(el('h4',null,'✋ Your approval is needed'));
+    card.append(el('h4',null,'Your approval is needed'));
     card.append(el('div','hint','The factory is about to open a pull request with this change.'));
     const tests = s.interrupt.test_result || {};
-    card.append(el('div','tests '+(tests.passed?'pass':'fail'), tests.passed ? '✔ Tests passed' : '✘ Tests failed'));
+    card.append(el('div','tests '+(tests.passed?'pass':'fail'), tests.passed ? 'Tests passed' : 'Tests failed'));
     const pre = el('pre','diff', s.interrupt.diff || '(no changes)'); card.append(pre);
     const actions = el('div','actions');
-    const ok = el('button','approve','✅ Approve and open PR'); ok.onclick = () => decide(true);
-    const no = el('button','reject','🛑 Reject'); no.onclick = () => decide(false);
+    const ok = el('button','approve','Approve and open PR'); ok.onclick = () => decide(true);
+    const no = el('button','reject','Reject'); no.onclick = () => decide(false);
     actions.append(ok, no); card.append(actions); approval.append(card);
   }
   if (s.summary){
@@ -261,7 +257,7 @@ async function refresh(){
     for (const [k, v] of [['Turns', s.summary.turn_count], ['Tokens', s.summary.tokens], ['Tests', s.summary.test_passed ? 'passed' : 'failed']]){
       const row = el('div','summary-row'); row.append(el('span',null,k), el('b',null,String(v))); card.append(row);
     }
-    if (s.summary.pr_url){ const a = el('a','btn-link','Open the pull request ↗'); a.href=s.summary.pr_url; a.target='_blank'; card.append(a); }
+    if (s.summary.pr_url){ const a = el('a','btn-link','Open the pull request'); a.href=s.summary.pr_url; a.target='_blank'; card.append(a); }
     sum.append(card);
   }
   if (s.error) document.getElementById('meta').textContent = s.error;
